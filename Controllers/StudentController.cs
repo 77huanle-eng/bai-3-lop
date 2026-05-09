@@ -1,96 +1,95 @@
 using Microsoft.AspNetCore.Mvc;
 using bai_3_lop.Models;
+using bai_3_lop.Services;
 
 namespace bai_3_lop.Controllers;
 
 /// <summary>
-/// Quản lý chức năng đăng ký chuyên ngành cho sinh viên khoa CNTT.
+/// Quản lý chức năng đăng ký chuyên ngành cho sinh viên Khoa CNTT.
+/// Business logic được delegate hoàn toàn sang <see cref="IStudentService"/>.
 /// </summary>
-public class StudentController : Controller
+public sealed class StudentController : Controller
 {
-    // Danh sách chuyên ngành hợp lệ: mã → tên đầy đủ
-    private static readonly Dictionary<string, string> DanhSachNganh = new()
+    private readonly IStudentService _studentService;
+    private readonly ILogger<StudentController> _logger;
+
+    public StudentController(IStudentService studentService, ILogger<StudentController> logger)
     {
-        { "CNPM", "Công nghệ phần mềm" },
-        { "HTTT", "Hệ thống thông tin" },
-        { "ANM",  "An ninh mạng"        },
-        { "TTNT", "Trí tuệ nhân tạo"    },
-        { "MMT",  "Mạng máy tính"       }
-    };
+        _studentService = studentService;
+        _logger         = logger;
+    }
 
-    // Bộ đếm SV theo ngành - dùng lock để thread-safe
-    private static readonly Dictionary<string, int> _soLuongDangKy =
-        DanhSachNganh.Keys.ToDictionary(k => k, _ => 0);
-
-    private static readonly object _lock = new();
-
-    // ─────────────────────────────────────────────────────
-    // GET: /Student/Index — Hiển thị form đăng ký
-    // ─────────────────────────────────────────────────────
+    // ──────────────────────────────────────────────────────────────
+    // GET /Student/Index — Hiển thị form đăng ký
+    // ──────────────────────────────────────────────────────────────
     [HttpGet]
     public IActionResult Index()
     {
-        ViewBag.DanhSachNganh = DanhSachNganh;
+        ViewBag.DanhSachNganh = _studentService.GetDanhSachNganh();
         return View(new SinhVienViewModel());
     }
 
-    // ─────────────────────────────────────────────────────
-    // POST: /Student/Index — Xử lý đăng ký, redirect ShowKQ
-    // ─────────────────────────────────────────────────────
+    // ──────────────────────────────────────────────────────────────
+    // POST /Student/Index — Xử lý đăng ký → redirect ShowKQ
+    // ──────────────────────────────────────────────────────────────
     [HttpPost]
     [ValidateAntiForgeryToken]
     public IActionResult Index(SinhVienViewModel model)
     {
-        // Trả về form nếu dữ liệu không hợp lệ
+        // Server-side validation
         if (!ModelState.IsValid)
         {
-            ViewBag.DanhSachNganh = DanhSachNganh;
+            ViewBag.DanhSachNganh = _studentService.GetDanhSachNganh();
             return View(model);
         }
 
         // Validate chuyên ngành nằm trong danh sách cho phép
-        if (!DanhSachNganh.ContainsKey(model.ChuyenNganh))
+        if (!_studentService.IsNganhHopLe(model.ChuyenNganh))
         {
+            _logger.LogWarning("Chuyên ngành không hợp lệ: {ChuyenNganh}", model.ChuyenNganh);
             ModelState.AddModelError(nameof(model.ChuyenNganh), "Chuyên ngành không hợp lệ.");
-            ViewBag.DanhSachNganh = DanhSachNganh;
+            ViewBag.DanhSachNganh = _studentService.GetDanhSachNganh();
             return View(model);
         }
 
-        // Tăng bộ đếm thread-safe
-        int soLuong;
-        lock (_lock)
-        {
-            _soLuongDangKy[model.ChuyenNganh]++;
-            soLuong = _soLuongDangKy[model.ChuyenNganh];
-        }
+        // Đăng ký (tăng bộ đếm) qua service
+        var soLuong = _studentService.DangKy(model.ChuyenNganh);
+        var tenNganh = _studentService.GetTenNganh(model.ChuyenNganh);
 
-        // Truyền kết quả qua TempData (kiểu nguyên thủy, an toàn với redirect)
-        TempData["MSSV"]         = model.MSSV;
-        TempData["HoTen"]        = model.HoTen;
-        TempData["ChuyenNganh"]  = model.ChuyenNganh;
-        TempData["TenNganh"]     = DanhSachNganh[model.ChuyenNganh];
-        TempData["SoLuong"]      = soLuong;
+        _logger.LogInformation(
+            "SV đăng ký: MSSV={MSSV}, Ngành={Nganh}, SoLuong={SoLuong}",
+            model.MSSV, model.ChuyenNganh, soLuong);
+
+        // Truyền kết quả qua TempData (an toàn với redirect)
+        TempData["MSSV"]        = model.MSSV.Trim();
+        TempData["HoTen"]       = model.HoTen.Trim();
+        TempData["ChuyenNganh"] = model.ChuyenNganh.ToUpperInvariant();
+        TempData["TenNganh"]    = tenNganh;
+        TempData["SoLuong"]     = soLuong;
 
         return RedirectToAction(nameof(ShowKQ));
     }
 
-    // ─────────────────────────────────────────────────────
-    // GET: /Student/ShowKQ — Hiển thị kết quả đăng ký
-    // ─────────────────────────────────────────────────────
+    // ──────────────────────────────────────────────────────────────
+    // GET /Student/ShowKQ — Hiển thị kết quả đăng ký
+    // ──────────────────────────────────────────────────────────────
     [HttpGet]
     public IActionResult ShowKQ()
     {
-        // Nếu không có dữ liệu (truy cập trực tiếp) → quay về form
-        if (TempData["MSSV"] is null)
+        // Guard: nếu truy cập trực tiếp không qua form → về Index
+        if (TempData["MSSV"] is not string mssv || string.IsNullOrEmpty(mssv))
+        {
+            _logger.LogWarning("ShowKQ truy cập trực tiếp, redirect về Index.");
             return RedirectToAction(nameof(Index));
+        }
 
         var vm = new ShowKQViewModel
         {
-            MSSV            = TempData["MSSV"]?.ToString()        ?? string.Empty,
-            HoTen           = TempData["HoTen"]?.ToString()       ?? string.Empty,
-            ChuyenNganh     = TempData["ChuyenNganh"]?.ToString() ?? string.Empty,
-            TenNganh        = TempData["TenNganh"]?.ToString()    ?? string.Empty,
-            SoLuongCungNganh = TempData["SoLuong"] is int n ? n : 0
+            MSSV             = mssv,
+            HoTen            = TempData["HoTen"]?.ToString()       ?? string.Empty,
+            ChuyenNganh      = TempData["ChuyenNganh"]?.ToString() ?? string.Empty,
+            TenNganh         = TempData["TenNganh"]?.ToString()    ?? string.Empty,
+            SoLuongCungNganh = TempData["SoLuong"] is int n ? n : 0,
         };
 
         return View(vm);

@@ -4,27 +4,40 @@ using bai_3_lop.Models;
 
 namespace bai_3_lop.Controllers;
 
-public class HomeController : Controller
+/// <summary>
+/// Controller trang chủ — hiển thị thông tin sản phẩm mẫu.
+/// </summary>
+public sealed class HomeController : Controller
 {
+    private readonly ILogger<HomeController> _logger;
+
+    public HomeController(ILogger<HomeController> logger)
+    {
+        _logger = logger;
+    }
+
+    // GET /Home/Index
     public IActionResult Index()
     {
         var sanPham = new SanPhamViewModel
         {
             TenSanPham = "Áo Thun Nam Basic",
-            GiaBan = 199000,
-            AnhMoTa = "/images/ao_thun_nam.png"
+            GiaBan     = 199_000,
+            AnhMoTa    = "/images/ao_thun_nam.png"
         };
+
         return View(sanPham);
     }
 
-    public IActionResult Privacy()
-    {
-        return View();
-    }
+    // GET /Home/Privacy
+    public IActionResult Privacy() => View();
 
+    // GET /Home/Error
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Error()
     {
-        return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+        var requestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier;
+        _logger.LogError("Error page displayed. RequestId: {RequestId}", requestId);
+        return View(new ErrorViewModel { RequestId = requestId });
     }
 }
