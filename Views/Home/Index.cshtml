@@ -1,0 +1,21 @@
+@model bai_3_lop.Models.SanPhamViewModel
+
+@{
+    ViewData["Title"] = "Thông Tin Sản Phẩm";
+}
+
+<div class="d-flex justify-content-center align-items-center" style="min-height: 70vh;">
+    <div class="card shadow-lg" style="width: 22rem; border-radius: 16px; overflow: hidden;">
+        <img src="@Model.AnhMoTa"
+             class="card-img-top"
+             alt="Ảnh mô tả sản phẩm"
+             style="height: 260px; object-fit: cover;" />
+        <div class="card-body text-center p-4">
+            <h4 class="card-title fw-bold mb-3">@Model.TenSanPham</h4>
+            <p class="card-text fs-5 text-danger fw-semibold">
+                Giá bán: @Model.GiaBan.ToString("N0") ₫
+            </p>
+            <a href="#" class="btn btn-primary mt-2 px-4">Mua ngay</a>
+        </div>
+    </div>
+</div>

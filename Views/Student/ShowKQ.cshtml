@@ -1,0 +1,55 @@
+@model bai_3_lop.Models.ShowKQViewModel
+@{
+    Layout = null; // Trang standalone, không dùng _Layout.cshtml
+    ViewData["Title"] = "Kết Quả Đăng Ký Chuyên Ngành";
+}
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Kết quả đăng ký chuyên ngành của sinh viên Khoa CNTT." />
+    <title>@ViewData["Title"]</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/student.css" />
+</head>
+<body>
+    <main>
+        <div class="card result-card">
+
+            <!-- Icon thành công -->
+            <div class="check-icon" aria-hidden="true">✓</div>
+
+            <!-- Badge ngành -->
+            <div class="nganh-badge">@Model.ChuyenNganh – @Model.TenNganh</div>
+
+            <!-- Tiêu đề -->
+            <h1 class="result-title">Đăng ký thành công!</h1>
+
+            <!-- Thông điệp cảm ơn -->
+            <p class="result-msg">
+                Cảm ơn bạn <strong>@Model.MSSV</strong> - <strong>@Model.HoTen</strong><br />
+                đã đăng ký chuyên ngành <strong>@Model.ChuyenNganh</strong>
+            </p>
+
+            <div class="divider"></div>
+
+            <!-- Thống kê số lượng -->
+            <section class="stat-box" aria-label="Thống kê đăng ký">
+                <p class="stat-label">Số lượng SV đã đăng ký ngành giống bạn là</p>
+                <div class="stat-number">@Model.SoLuongCungNganh</div>
+                <p class="stat-desc">
+                    sinh viên đã chọn <strong>@Model.ChuyenNganh</strong>
+                </p>
+            </section>
+
+            <!-- Nút quay lại -->
+            <a href="@Url.Action("Index", "Student")" class="btn-primary-custom">
+                ← Đăng ký thêm
+            </a>
+
+        </div>
+    </main>
+</body>
+</html>

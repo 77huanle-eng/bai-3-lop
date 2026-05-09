@@ -1,0 +1,107 @@
+@model bai_3_lop.Models.SinhVienViewModel
+@{
+    Layout = null; // Trang standalone, không dùng _Layout.cshtml
+    ViewData["Title"] = "Đăng Ký Chuyên Ngành - Khoa CNTT";
+    // Nhận danh sách ngành từ ViewBag (truyền từ controller)
+    var danhSachNganh = ViewBag.DanhSachNganh as Dictionary<string, string>
+                        ?? new Dictionary<string, string>();
+}
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Trang đăng ký chuyên ngành dành cho sinh viên Khoa Công Nghệ Thông Tin." />
+    <title>@ViewData["Title"]</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/student.css" />
+</head>
+<body>
+    <main>
+        <div class="card form-card">
+
+            <!-- Header -->
+            <header class="form-header">
+                <div class="badge">Khoa Công Nghệ Thông Tin</div>
+                <h1>Đăng Ký Chuyên Ngành</h1>
+                <p>Vui lòng điền đầy đủ thông tin bên dưới</p>
+            </header>
+            <div class="divider"></div>
+
+            <!-- Form -->
+            <form asp-action="Index" asp-controller="Student" method="post" novalidate>
+                @Html.AntiForgeryToken()
+
+                <!-- MSSV -->
+                <div class="form-group">
+                    <label asp-for="MSSV">
+                        Mã số sinh viên <span class="required">*</span>
+                    </label>
+                    <input asp-for="MSSV"
+                           class="form-control-custom @(ViewData.ModelState["MSSV"]?.Errors.Count > 0 ? "input-error" : "")"
+                           placeholder="Ví dụ: 2301234567"
+                           autocomplete="off" />
+                    <span asp-validation-for="MSSV" class="field-validation-error"></span>
+                </div>
+
+                <!-- Họ tên -->
+                <div class="form-group">
+                    <label asp-for="HoTen">
+                        Họ và tên <span class="required">*</span>
+                    </label>
+                    <input asp-for="HoTen"
+                           class="form-control-custom @(ViewData.ModelState["HoTen"]?.Errors.Count > 0 ? "input-error" : "")"
+                           placeholder="Ví dụ: Nguyễn Văn A"
+                           autocomplete="name" />
+                    <span asp-validation-for="HoTen" class="field-validation-error"></span>
+                </div>
+
+                <!-- Điểm TB -->
+                <div class="form-group">
+                    <label asp-for="DiemTB">
+                        Điểm trung bình <span class="required">*</span>
+                    </label>
+                    <input asp-for="DiemTB"
+                           type="number"
+                           class="form-control-custom @(ViewData.ModelState["DiemTB"]?.Errors.Count > 0 ? "input-error" : "")"
+                           placeholder="Ví dụ: 7.5"
+                           min="0" max="10" step="0.1" />
+                    <span asp-validation-for="DiemTB" class="field-validation-error"></span>
+                </div>
+
+                <!-- Chuyên ngành -->
+                <div class="form-group">
+                    <label asp-for="ChuyenNganh">
+                        Chuyên ngành <span class="required">*</span>
+                    </label>
+                    <div class="select-wrapper">
+                        <select asp-for="ChuyenNganh"
+                                class="form-control-custom @(ViewData.ModelState["ChuyenNganh"]?.Errors.Count > 0 ? "input-error" : "")">
+                            <option value="" disabled>-- Chọn chuyên ngành --</option>
+                            @foreach (var nganh in danhSachNganh)
+                            {
+                                <option value="@nganh.Key">@nganh.Key – @nganh.Value</option>
+                            }
+                        </select>
+                    </div>
+                    <span asp-validation-for="ChuyenNganh" class="field-validation-error"></span>
+
+                    <!-- Tags gợi ý -->
+                    <div class="nganh-tags" aria-hidden="true">
+                        @foreach (var nganh in danhSachNganh)
+                        {
+                            <span class="nganh-tag">@nganh.Key</span>
+                        }
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-primary-custom btn-submit">
+                    🎓 Đăng ký ngay
+                </button>
+            </form>
+
+        </div>
+    </main>
+</body>
+</html>
